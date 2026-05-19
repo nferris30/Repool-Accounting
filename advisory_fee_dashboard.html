@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advisory Fee Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #1a1a1a; min-height: 100vh; }
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  .hdr { background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .hdr-title { font-size: 18px; font-weight: 600; color: #1a1a1a; }
+  .hdr-sub { font-size: 12px; color: #777; margin-top: 3px; }
+  .save-btn { padding: 8px 18px; font-size: 13px; background: #1a1a1a; color: #fff; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .save-btn:hover { background: #333; }
+  .saved-msg { font-size: 12px; color: #22863a; opacity: 0; transition: opacity .3s; margin-left: 10px; font-weight: 500; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab { font-size: 13px; padding: 7px 16px; border-radius: 8px; border: 1px solid #e0e0e0; background: #fff; color: #666; cursor: pointer; transition: all .15s; }
+  .tab:hover { background: #f0f0f0; }
+  .tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; font-weight: 500; }
+  .qs { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .qs label { font-size: 13px; color: #555; font-weight: 500; }
+  .qs select { font-size: 14px; padding: 7px 12px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #1a1a1a; cursor: pointer; }
+  .info-pill { font-size: 11px; background: #e8f0fe; color: #1a56db; border-radius: 20px; padding: 4px 12px; font-weight: 500; }
+  .fund-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; margin-bottom: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .fund-hdr { padding: 13px 18px; background: #fafafa; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; gap: 10px; }
+  .fund-badge { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .fund-name { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+  .fund-meta { font-size: 11px; color: #999; margin-left: auto; }
+  .nav-row { padding: 14px 18px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .nav-row label { font-size: 13px; color: #555; white-space: nowrap; }
+  .nav-inp-wrap { display: flex; align-items: center; border: 1px solid #ccc; border-radius: 8px; overflow: hidden; background: #fff; transition: border-color .15s; }
+  .nav-inp-wrap:focus-within { border-color: #1a1a1a; }
+  .nav-prefix { padding: 7px 10px; font-size: 13px; color: #888; background: #f5f5f5; border-right: 1px solid #e0e0e0; }
+  .nav-inp { width: 190px; padding: 7px 12px; font-size: 14px; border: none; background: transparent; color: #1a1a1a; outline: none; }
+  .qfee-wrap { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .qfee-label { font-size: 12px; color: #777; }
+  .qfee-val { font-size: 17px; font-weight: 600; color: #1a1a1a; }
+  .daily-pill { font-size: 11px; color: #666; background: #f0f0f0; border-radius: 6px; padding: 3px 10px; }
+  .month-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .month-cell { padding: 16px 18px; border-right: 1px solid #f0f0f0; }
+  .month-cell:last-child { border-right: none; }
+  .month-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; margin-bottom: 4px; }
+  .month-days { font-size: 11px; color: #bbb; margin-bottom: 10px; }
+  .month-fee { font-size: 18px; font-weight: 600; color: #1a1a1a; }
+  .month-daily { font-size: 11px; color: #bbb; margin-top: 4px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 12px; margin-bottom: 20px; }
+  .metric { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 14px 16px; }
+  .metric-lbl { font-size: 12px; color: #777; margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+  .metric-val { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+  .tbl-wrap { background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; font-size: 11px; color: #888; text-transform: uppercase; letter-spacing:.05em; padding: 10px 16px; border-bottom: 1px solid #e8e8e8; background: #fafafa; }
+  td { padding: 10px 16px; border-bottom: 1px solid #f5f5f5; color: #1a1a1a; }
+  tr:last-child td { border-bottom: none; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tot-row td { font-weight: 600; background: #fafafa; }
+  .tier-updated { font-size: 11px; background: #fff8e1; color: #b45309; border-radius: 6px; padding: 3px 8px; margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="hdr">
+    <div>
+      <div class="hdr-title">Advisory fee dashboard</div>
+      <div class="hdr-sub">Quarter-start NAV &nbsp;·&nbsp; quarterly tiered rates &nbsp;·&nbsp; daily accrual basis</div>
+    </div>
+    <div style="display:flex;align-items:center;">
+      <span id="savedMsg" class="saved-msg">✓ Saved</span>
+      <button class="save-btn" onclick="saveData()">💾 Save</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('entry',this)">NAV entry</button>
+    <button class="tab" onclick="switchTab('summary',this)">Summary</button>
+    <button class="tab" onclick="switchTab('tiers',this)">Fee schedules</button>
+  </div>
+
+  <!-- NAV ENTRY -->
+  <div id="tab-entry">
+    <div class="qs">
+      <label>Quarter</label>
+      <select id="selQ" onchange="onQChange()">
+        <option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option>
+      </select>
+      <select id="selY" onchange="onQChange()"></select>
+      <span class="info-pill">One NAV per fund · rates are quarterly</span>
+    </div>
+    <div id="fundCards"></div>
+    <div style="margin-top:12px;display:flex;align-items:center;">
+      <button class="save-btn" onclick="saveData()">💾 Save entries</button>
+      <span id="savedMsg2" class="saved-msg">✓ Saved</span>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div id="tab-summary" style="display:none">
+    <div class="qs">
+      <label>Quarter</label>
+      <select id="sumQ" onchange="renderSummary()">
+        <option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option>
+      </select>
+      <select id="sumY" onchange="renderSummary()"></select>
+    </div>
+    <div id="summaryContent"></div>
+  </div>
+
+  <!-- FEE SCHEDULES -->
+  <div id="tab-tiers" style="display:none">
+    <div id="tiersContent"></div>
+  </div>
+
+</div>
+
+<script>
+const FUNDS = [
+  {
+    id:'dvf', name:'Domestic Value Fund', color:'#378ADD',
+    tiers:[
+      {max:10000000,  rate:0.0025},
+      {max:50000000,  rate:0.002125},
+      {max:Infinity,  rate:0.001875}
+    ],
+    tierLabels:['0 – $10mm @ 0.25%','$10mm – $50mm @ 0.2125%','$50mm+ @ 0.1875%']
+  },
+  {
+    id:'icf', name:'International Core Fund', color:'#1D9E75',
+    tiers:[
+      {max:25000000,  rate:0.00375},
+      {max:75000000,  rate:0.003125},
+      {max:100000000, rate:0.0025},
+      {max:Infinity,  rate:0.001875}
+    ],
+    tierLabels:['0 – $25mm @ 0.375%','$25mm – $75mm @ 0.3125%','$75mm – $100mm @ 0.25%','$100mm+ @ 0.1875%']
+  },
+  {
+    id:'vgf', name:'Value Growth Fund', color:'#BA7517',
+    tiers:[
+      {max:50000000,  rate:0.00225},
+      {max:100000000, rate:0.0021875},
+      {max:Infinity,  rate:0.001875}
+    ],
+    tierLabels:['0 – $50mm @ 0.225%','$50mm – $100mm @ 0.21875%','$100mm+ @ 0.1875%']
+  }
+];
+
+const QTR_MONTHS = {
+  1:['January','February','March'],
+  2:['April','May','June'],
+  3:['July','August','September'],
+  4:['October','November','December']
+};
+const MONTH_DAYS_STD = {January:31,February:28,March:31,April:30,May:31,June:30,July:31,August:31,September:30,October:31,November:30,December:31};
+
+function isLeap(y){ return (y%4===0&&y%100!==0)||y%400===0; }
+function daysInMonth(m,y){ if(m==='February') return isLeap(y)?29:28; return MONTH_DAYS_STD[m]; }
+function daysInQtr(q,y){ return QTR_MONTHS[q].reduce((s,m)=>s+daysInMonth(m,y),0); }
+
+function calcTieredQtrFee(aum, tiers){
+  if(!aum||aum<=0) return 0;
+  let fee=0, prev=0;
+  for(const t of tiers){
+    if(aum<=prev) break;
+    fee += (Math.min(aum,t.max)-prev)*t.rate;
+    prev=t.max;
+    if(t.max===Infinity) break;
+  }
+  return fee;
+}
+
+function calcQtrBreakdown(aum, tiers, q, y){
+  const qFee = calcTieredQtrFee(aum, tiers);
+  const qDays = daysInQtr(q, y);
+  const dailyRate = qFee / qDays;
+  const monthly = QTR_MONTHS[q].map(m => dailyRate * daysInMonth(m, y));
+  return { qFee, dailyRate, monthly, qDays };
+}
+
+// localStorage for standalone file (no window.storage outside Claude)
+const STORE_KEY = 'advisory_fee_dashboard_v1';
+let navData = {};
+
+function loadData(){
+  try { const s=localStorage.getItem(STORE_KEY); if(s) navData=JSON.parse(s); } catch(e){}
+}
+function saveData(){
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(navData));
+    ['savedMsg','savedMsg2'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el){el.style.opacity='1';setTimeout(()=>el.style.opacity='0',2000);}
+    });
+  } catch(e){ alert('Save failed. Your browser may be blocking localStorage.'); }
+}
+
+function navKey(fund,q,y){ return `${fund}_Q${q}_${y}`; }
+function getNav(fund,q,y){ const v=navData[navKey(fund,q,y)]; return v!==undefined?v:''; }
+function setNav(fund,q,y,val){ navData[navKey(fund,q,y)]=val; }
+function fmt(n){ if(!n||isNaN(n)) return '—'; return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function currentQ(){ return parseInt(document.getElementById('selQ').value); }
+function currentY(){ return parseInt(document.getElementById('selY').value); }
+let activeTab='entry';
+
+function renderFundCards(){
+  const q=currentQ(), y=currentY();
+  const months=QTR_MONTHS[q];
+  let html='';
+  FUNDS.forEach(fund=>{
+    const nav=parseFloat(getNav(fund.id,q,y))||0;
+    const {qFee,dailyRate,monthly,qDays}=nav>0?calcQtrBreakdown(nav,fund.tiers,q,y):{qFee:0,dailyRate:0,monthly:[0,0,0],qDays:daysInQtr(q,y)};
+    html+=`<div class="fund-section">
+      <div class="fund-hdr">
+        <div class="fund-badge" style="background:${fund.color}"></div>
+        <div class="fund-name">${fund.name}</div>
+        <div class="fund-meta">${fund.tiers.length}-tier · quarterly rates</div>
+      </div>
+      <div class="nav-row">
+        <label>Quarter-start NAV (${months[0].substring(0,3)} 1, ${y})</label>
+        <div class="nav-inp-wrap">
+          <span class="nav-prefix">$</span>
+          <input class="nav-inp" type="number" placeholder="0" value="${getNav(fund.id,q,y)}"
+            data-fund="${fund.id}" data-q="${q}" data-y="${y}" oninput="onNavInput(this)">
+        </div>
+        <div class="qfee-wrap">
+          <span class="qfee-label">Q${q} fee</span>
+          <span class="qfee-val" id="qfee_${fund.id}_${q}_${y}">${fmt(qFee)}</span>
+        </div>
+        <span class="daily-pill" id="dpill_${fund.id}_${q}_${y}">${dailyRate>0?'Daily: '+fmt(dailyRate):qDays+' days in quarter'}</span>
+      </div>
+      <div class="month-grid">`;
+    months.forEach((m,i)=>{
+      html+=`<div class="month-cell">
+        <div class="month-label">${m}</div>
+        <div class="month-days">${daysInMonth(m,y)} days</div>
+        <div class="month-fee" id="mfee_${fund.id}_${q}_${y}_${i}">${fmt(monthly[i])}</div>
+        <div class="month-daily" id="mdaily_${fund.id}_${q}_${y}_${i}">${dailyRate>0?'× '+daysInMonth(m,y)+' days':''}</div>
+      </div>`;
+    });
+    html+=`</div></div>`;
+  });
+  document.getElementById('fundCards').innerHTML=html;
+}
+
+function onNavInput(el){
+  const {fund,q,y}=el.dataset;
+  const qi=parseInt(q),yi=parseInt(y);
+  const nav=parseFloat(el.value)||0;
+  setNav(fund,qi,yi,nav>0?nav:'');
+  const f=FUNDS.find(x=>x.id===fund);
+  const {qFee,dailyRate,monthly,qDays}=nav>0?calcQtrBreakdown(nav,f.tiers,qi,yi):{qFee:0,dailyRate:0,monthly:[0,0,0],qDays:daysInQtr(qi,yi)};
+  document.getElementById(`qfee_${fund}_${q}_${y}`).textContent=fmt(qFee);
+  document.getElementById(`dpill_${fund}_${q}_${y}`).textContent=dailyRate>0?'Daily: '+fmt(dailyRate):qDays+' days in quarter';
+  QTR_MONTHS[qi].forEach((m,i)=>{
+    document.getElementById(`mfee_${fund}_${q}_${y}_${i}`).textContent=fmt(monthly[i]);
+    document.getElementById(`mdaily_${fund}_${q}_${y}_${i}`).textContent=dailyRate>0?'× '+daysInMonth(m,yi)+' days':'';
+  });
+  if(activeTab==='summary') renderSummary();
+}
+
+function renderSummary(){
+  const q=parseInt(document.getElementById('sumQ').value);
+  const y=parseInt(document.getElementById('sumY').value);
+  const months=QTR_MONTHS[q];
+  let grandTotal=0, rows='';
+  FUNDS.forEach(fund=>{
+    const nav=parseFloat(getNav(fund.id,q,y))||0;
+    const {qFee,dailyRate,monthly}=nav>0?calcQtrBreakdown(nav,fund.tiers,q,y):{qFee:0,dailyRate:0,monthly:[0,0,0]};
+    grandTotal+=qFee;
+    rows+=`<div class="tbl-wrap">
+      <div class="fund-hdr">
+        <div class="fund-badge" style="background:${fund.color}"></div>
+        <div class="fund-name">${fund.name}</div>
+        <span style="margin-left:auto;font-size:12px;color:#999">NAV: ${nav?'$'+nav.toLocaleString('en-US',{maximumFractionDigits:0}):'not entered'}</span>
+      </div>
+      <table><thead><tr><th>Month</th><th class="num">Days</th><th class="num">Daily accrual</th><th class="num">Monthly fee</th></tr></thead><tbody>`;
+    months.forEach((m,i)=>{
+      rows+=`<tr><td>${m}</td><td class="num">${daysInMonth(m,y)}</td><td class="num">${fmt(dailyRate)}</td><td class="num">${fmt(monthly[i])}</td></tr>`;
+    });
+    rows+=`<tr class="tot-row"><td colspan="3">Q${q} ${y} total</td><td class="num">${fmt(qFee)}</td></tr>`;
+    rows+=`</tbody></table></div>`;
+  });
+  let html=`<div class="summary-grid">
+    <div class="metric"><div class="metric-lbl">Q${q} ${y} — all funds</div><div class="metric-val">${fmt(grandTotal)}</div></div>`;
+  FUNDS.forEach(fund=>{
+    const nav=parseFloat(getNav(fund.id,q,y))||0;
+    const {qFee}=nav>0?calcQtrBreakdown(nav,fund.tiers,q,y):{qFee:0};
+    html+=`<div class="metric"><div class="metric-lbl"><span style="width:8px;height:8px;border-radius:50%;background:${fund.color};display:inline-block"></span>${fund.name}</div><div class="metric-val">${fmt(qFee)}</div></div>`;
+  });
+  html+=`</div>${rows}`;
+  document.getElementById('summaryContent').innerHTML=html;
+}
+
+function renderTiers(){
+  let html='';
+  FUNDS.forEach(fund=>{
+    html+=`<div class="tbl-wrap" style="margin-bottom:14px">
+      <div class="fund-hdr">
+        <div class="fund-badge" style="background:${fund.color}"></div>
+        <div class="fund-name">${fund.name}</div>
+        <span style="margin-left:auto;font-size:11px;color:#999">Rates are quarterly</span>
+      </div>
+      <table><thead><tr><th>#</th><th>AUM range</th><th class="num">Quarterly rate</th><th class="num">Annualized equivalent</th></tr></thead><tbody>`;
+    fund.tierLabels.forEach((lbl,i)=>{
+      const r=fund.tiers[i].rate;
+      html+=`<tr><td>${i+1}</td><td>${lbl.split('@')[0].trim()}</td><td class="num">${(r*100).toFixed(5)}%</td><td class="num">${(r*4*100).toFixed(5)}%</td></tr>`;
+    });
+    html+=`</tbody></table></div>`;
+  });
+  document.getElementById('tiersContent').innerHTML=html;
+}
+
+function switchTab(tab,btn){
+  activeTab=tab;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['entry','summary','tiers'].forEach(t=>{ document.getElementById('tab-'+t).style.display=t===tab?'block':'none'; });
+  if(tab==='summary') renderSummary();
+  if(tab==='tiers') renderTiers();
+}
+
+function syncSummarySelects(){
+  const q=currentQ(),y=currentY();
+  const sq=document.getElementById('sumQ'),sy=document.getElementById('sumY');
+  if(sq) sq.value=q; if(sy) sy.value=y;
+}
+function onQChange(){ renderFundCards(); syncSummarySelects(); if(activeTab==='summary') renderSummary(); }
+
+function init(){
+  const curYear=new Date().getFullYear();
+  const curQ=Math.floor(new Date().getMonth()/3)+1;
+  ['selY','sumY'].forEach(id=>{
+    const sel=document.getElementById(id);
+    for(let y=curYear-2;y<=curYear+2;y++){
+      const o=document.createElement('option');
+      o.value=y; o.textContent=y; if(y===curYear) o.selected=true;
+      sel.appendChild(o);
+    }
+  });
+  document.getElementById('selQ').value=curQ;
+  document.getElementById('sumQ').value=curQ;
+  loadData();
+  renderFundCards();
+}
+init();
+</script>
+</body>
+</html>
